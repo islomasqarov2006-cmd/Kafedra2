@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kafedra Smart-Murojaat — Admin Panel</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --green: #16a34a;
+      --red: #dc2626;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1280px; margin: 0 auto; }
+
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+
+    .btn {
+      border: none; border-radius: 8px; padding: 9px 14px;
+      cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.15s;
+    }
+    .btn-refresh { background: #e2e8f0; color: var(--text); }
+    .btn-refresh:hover { background: #cbd5e1; }
+    .btn-add { background: var(--green); color: #fff; }
+    .btn-add:hover { filter: brightness(0.95); }
+    .btn-del { background: var(--red); color: #fff; padding: 6px 10px; font-size: 0.8rem; }
+    .btn-del:hover { filter: brightness(0.95); }
+
+    .tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px;
+    }
+    .tab-btn {
+      background: #e2e8f0; color: var(--text); border: none;
+      border-radius: 8px; padding: 10px 14px; cursor: pointer; font-weight: 600;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+
+    .card {
+      background: var(--card); border-radius: 12px; padding: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06); margin-bottom: 20px;
+    }
+    .card h2 { margin: 0 0 14px 0; font-size: 1.15rem; }
+
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    input, select {
+      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 0.9rem; background: #fff;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+    th, td {
+      border: 1px solid var(--border); padding: 9px 10px;
+      text-align: left; font-size: 0.88rem; vertical-align: top;
+    }
+    th { background: #f8fafc; font-weight: 700; }
+
+    .status-msg {
+      font-size: 0.85rem; color: var(--muted); min-height: 20px; margin-bottom: 8px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <div>
+      <h1>Kafedra Smart-Murojaat — Admin Panel</h1>
+      <div class="sub">Murojaatlar va 5 ta ma'lumot jadvalini Google Sheets bilan sinxron boshqarish</div>
+    </div>
+    <button class="btn btn-refresh" onclick="loadAll()">Yangilash</button>
+  </div>
+
+  <div class="status-msg" id="statusMsg">Ma'lumotlar yuklanmoqda...</div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('tickets', this)">Murojaatlar</button>
+    <button class="tab-btn" onclick="showTab('t1', this)">1. Oraliq va Yakuniy vaqtlari</button>
+    <button class="tab-btn" onclick="showTab('t2', this)">2. Ballar tartibi</button>
+    <button class="tab-btn" onclick="showTab('t3', this)">3. Binolar joylashuvi</button>
+    <button class="tab-btn" onclick="showTab('t4', this)">4. Fan — Kafedra</button>
+    <button class="tab-btn" onclick="showTab('t5', this)">5. Fan o'qituvchilari</button>
+  </div>
+
+  <!-- Murojaatlar -->
+  <div id="tab-tickets" class="card">
+    <h2>Kelib tushgan murojaatlar</h2>
+    <div class="table-wrap">
+      <table id="tblTickets">
+        <thead>
+          <tr>
+            <th>Sana</th>
+            <th>Foydalanuvchi</th>
+            <th>Guruh</th>
+            <th>Bo'lim</th>
+            <th>Muhimlik</th>
+            <th>Matn</th>
+            <th>Holat</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 1-jadval -->
+  <div id="tab-t1" class="card hidden">
+    <h2>1-jadval: Oraliq va yakuniy nazorat vaqtlari</h2>
+    <div class="form-grid">
+      <input id="t1_guruh" placeholder="Guruh (masalan: 24-ATT-01)">
+      <select id="t1_tur">
+        <option value="Oraliq nazorat">Oraliq nazorat</option>
+        <option value="Yakuniy nazorat">Yakuniy nazorat</option>
+      </select>
+      <input id="t1_sana" type="date">
+      <input id="t1_vaqt" placeholder="Vaqti (masalan: 09:00)">
+      <input id="t1_xona" placeholder="Xona (masalan: ECO1-304)">
+      <button class="btn btn-add" onclick="addRow('Oraliq_Yakuniy_Vaqtlari', ['t1_guruh','t1_tur','t1_sana','t1_vaqt','t1_xona'])">+ Qo'shish</button>
+    </div>
+    <div class="table-wrap">
+      <table id="tbl_t1">
+        <thead>
+          <tr><th>Guruh</th><th>Nazorat turi</th><th>Sana</th><th>Vaqti</th><th>Xona</th><th>Amal</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 2-jadval -->
+  <div id="tab-t2" class="card hidden">
+    <h2>2-jadval: Oraliq va yakuniy ballar ma'lumoti</h2>
+    <div class="form-grid">
+      <select id="t2_tur">
+        <option value="Oraliq ball">Oraliq ball</option>
+        <option value="Yakuniy ball">Yakuniy ball</option>
+        <option value="Joriy ball">Joriy ball</option>
+      </select>
+      <input id="t2_max" placeholder="Maksimal ball (masalan: 30)">
+      <input id="t2_min" placeholder="O'tish bali (masalan: 18)">
+      <input id="t2_izoh" placeholder="Izoh">
+      <button class="btn btn-add" onclick="addRow('Ballar_Tizimi', ['t2_tur','t2_max','t2_min','t2_izoh'])">+ Qo'shish</button>
+    </div>
+    <div class="table-wrap">
+      <table id="tbl_t2">
+        <thead>
+          <tr><th>Nazorat turi</th><th>Maks ball</th><th>O'tish bali</th><th>Izoh</th><th>Amal</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3-jadval -->
+  <div id="tab-t3" class="card hidden">
+    <h2>3-jadval: Binolarning joylashuvi</h2>
+    <div class="form-grid">
+      <input id="t3_bino" placeholder="Bino nomi (masalan: A-bino)">
+      <input id="t3_manzil" placeholder="Joylashuvi / Manzil">
+      <input id="t3_qavat" placeholder="Qavatlar soni">
+      <input id="t3_masul" placeholder="Mas'ul xodim">
+      <button class="btn btn-add" onclick="addRow('Binolar_Joylashuvi', ['t3_bino','t3_manzil','t3_qavat','t3_masul'])">+ Qo'shish</button>
+    </div>
+    <div class="table-wrap">
+      <table id="tbl_t3">
+        <thead>
+          <tr><th>Bino nomi</th><th>Joylashuvi</th><th>Qavatlar</th><th>Mas'ul</th><th>Amal</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4-jadval -->
+  <div id="tab-t4" class="card hidden">
+    <h2>4-jadval: Qaysi fan qaysi kafedraga tegishli</h2>
+    <div class="form-grid">
+      <input id="t4_fan" placeholder="Fan nomi">
+      <input id="t4_kaf" placeholder="Kafedra nomi">
+      <input id="t4_sem" placeholder="Semestr">
+      <input id="t4_oqi" placeholder="O'qituvchi">
+      <button class="btn btn-add" onclick="addRow('Fanlar_Kafedralar', ['t4_fan','t4_kaf','t4_sem','t4_oqi'])">+ Qo'shish</button>
+    </div>
+    <div class="table-wrap">
+      <table id="tbl_t4">
+        <thead>
+          <tr><th>Fan nomi</th><th>Kafedra</th><th>Semestr</th><th>O'qituvchi</th><th>Amal</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 5-jadval -->
+  <div id="tab-t5" class="card hidden">
+    <h2>5-jadval: Fan o'qituvchilari</h2>
+    <div class="form-grid">
+      <input id="t5_fan" placeholder="Fan nomi">
+      <input id="t5_oqituvchi" placeholder="O'qituvchi F.I.Sh.">
+      <input id="t5_kaf" placeholder="Kafedra nomi">
+      <input id="t5_guruh" placeholder="Guruh (masalan: 24-ATT-01)">
+      <input id="t5_vaqt" placeholder="Vaqt / Xona (Dush 10:00, ECO1-202)">
+      <button class="btn btn-add" onclick="addRow('Fan_Oqituvchilari', ['t5_fan','t5_oqituvchi','t5_kaf','t5_guruh','t5_vaqt'])">+ Qo'shish</button>
+    </div>
+    <div class="table-wrap">
+      <table id="tbl_t5">
+        <thead>
+          <tr><th>Fan nomi</th><th>O'qituvchi F.I.Sh.</th><th>Kafedra</th><th>Guruh</th><th>Vaqt / Xona</th><th>Amal</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbx2GZOJRds9TCOdYRR3WsJSRjAHXP9zJiPG0Wn0BjXrcqcUeLd6asswfgnehSr83OdT/exec";
+
+function setStatus(text) {
+  document.getElementById("statusMsg").innerText = text;
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll(".card").forEach(c => c.classList.add("hidden"));
+  document.getElementById("tab-" + name).classList.remove("hidden");
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+async function loadAll() {
+  setStatus("Google Sheets bazasidan ma'lumotlar yuklanmoqda...");
+  try {
+    const res = await fetch(API_URL + "?action=get_all_admin_data");
+    const db = await res.json();
+
+    renderTickets(db.tickets || []);
+    renderSimpleTable("tbl_t1", "Oraliq_Yakuniy_Vaqtlari", db.nazorat_vaqtlari || [], ["Guruh", "Nazorat_turi", "Sana", "Vaqti", "Xona"]);
+    renderSimpleTable("tbl_t2", "Ballar_Tizimi", db.ballar || [], ["Nazorat_turi", "Maks_ball", "Otish_bali", "Izoh"]);
+    renderSimpleTable("tbl_t3", "Binolar_Joylashuvi", db.binolar || [], ["Bino_nomi", "Manzil_Lokatsiya", "Qavatlar", "Masul_xodim"]);
+    renderSimpleTable("tbl_t4", "Fanlar_Kafedralar", db.fanlar || [], ["Fan_nomi", "Kafedra", "Semestr", "Oqituvchi"]);
+    renderSimpleTable("tbl_t5", "Fan_Oqituvchilari", db.fan_oqituvchilari || [], ["Fan_nomi", "Oqituvchi_FIO", "Kafedra", "Guruh", "Vaqt_Xona"]);
+
+    setStatus("Sinxronlandi.");
+  } catch (err) {
+    setStatus("Bazaga ulanishda xatolik: " + err.message);
+  }
+}
+
+function renderTickets(list) {
+  const tbody = document.querySelector("#tblTickets tbody");
+  if (!list.length) {
+    tbody.innerHTML = "<tr><td colspan='7'>Hozircha murojaatlar yo'q.</td></tr>";
+    return;
+  }
+
+  tbody.innerHTML = list.map(t => {
+    const sana = t.sana || t.Sana || "";
+    const foydalanuvchi = t.foydalanuvchi || t.Foydalanuvchi || "";
+    const guruh = t.guruh || t.Guruh || "";
+    const bolim = t.bolim || t.Bolim || "";
+    const muhimlik = t.muhimlik || t.Muhimlik || "";
+    const matn = t.matn || t.Matn || "";
+    const holat = t.holat || t.Holat || "Yangi";
+
+    return `
+      <tr>
+        <td>${escapeHtml(sana)}</td>
+        <td>${escapeHtml(foydalanuvchi)}</td>
+        <td>${escapeHtml(guruh)}</td>
+        <td>${escapeHtml(bolim)}</td>
+        <td>${escapeHtml(muhimlik)}</td>
+        <td>${escapeHtml(matn)}</td>
+        <td>
+          <select onchange="changeStatus('${escapeJs(sana)}', '${escapeJs(foydalanuvchi)}', this.value)">
+            <option value="Yangi" ${holat === "Yangi" ? "selected" : ""}>Yangi</option>
+            <option value="Jarayonda" ${holat === "Jarayonda" ? "selected" : ""}>Jarayonda</option>
+            <option value="Hal qilindi" ${holat === "Hal qilindi" ? "selected" : ""}>Hal qilindi</option>
+          </select>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function renderSimpleTable(tableId, sheetName, rows, cols) {
+  const tbody = document.querySelector(`#${tableId} tbody`);
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="${cols.length + 1}">Ma'lumot kiritilmagan.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      ${cols.map(c => `<td>${escapeHtml(r[c] || "")}</td>`).join("")}
+      <td><button class="btn btn-del" onclick="delRow('${escapeJs(sheetName)}', ${Number(r._rowIndex)})">O'chirish</button></td>
+    </tr>
+  `).join("");
+}
+
+async function addRow(sheetName, inputIds) {
+  const values = inputIds.map(id => document.getElementById(id).value.trim());
+  if (values.some(v => !v)) {
+    alert("Barcha maydonlarni to'ldiring!");
+    return;
+  }
+
+  setStatus("Yangi qator bazaga qo'shilmoqda...");
+  await fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify({ action: "add_row", sheet_name: sheetName, values })
+  });
+
+  inputIds.forEach(id => document.getElementById(id).value = "");
+  await loadAll();
+}
+
+async function delRow(sheetName, rowIndex) {
+  if (!confirm("Ushbu qatorni o'chirishni tasdiqlaysizmi?")) return;
+  setStatus("Qator o'chirilmoqda...");
+  await fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify({ action: "delete_row", sheet_name: sheetName, row_index: rowIndex })
+  });
+  await loadAll();
+}
+
+async function changeStatus(sana, foydalanuvchi, holat) {
+  setStatus("Murojaat holati yangilanmoqda...");
+  await fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify({ action: "update_ticket_status", sana, foydalanuvchi, holat })
+  });
+  setStatus("Holat yangilandi: " + holat);
+}
+
+function escapeHtml(val) {
+  return String(val)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function escapeJs(val) {
+  return String(val).replaceAll("\\", "\\\\").replaceAll("'", "\\'");
+}
+
+loadAll();
+</script>
+</body>
+</html>
